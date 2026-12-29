@@ -1,0 +1,41 @@
+@page
+@model LogsModel
+@{ ViewData["Title"] = "操作日志"; }
+<h1>操作日志</h1>
+<p class="muted">读取服务进程写入系统日志的内容，显示最近 @Model.EffectiveDays 天、最新在前，最多 @LogsModel.MaxRows 条。文件下载不记录。</p>
+<partial name="_ValidationSummary" />
+<form method="get" class="toolbar">
+    <label>时间范围
+        <select name="Days">
+            @foreach (var option in new[] { 1, 3, 7, 15, 30 })
+            {
+                <option value="@option" selected="@(option == Model.EffectiveDays)">@option 天</option>
+            }
+        </select>
+    </label>
+    <label>内容
+        <select name="Scope">
+            <option value="audit" selected="@(Model.EffectiveScope == "audit")">仅审计事件</option>
+            <option value="all" selected="@(Model.EffectiveScope == "all")">全部级别</option>
+        </select>
+    </label>
+    <label>关键词<input type="search" name="Keyword" value="@Model.Keyword" maxlength="64" placeholder="用户名、动作或共享名" /></label>
+    <button type="submit">查询</button>
+    <span>共 @Model.Entries.Count 条@(Model.Truncated ? "，已截断" : "")</span>
+</form>
+@if (Model.Entries.Count == 0)
+{
+    <p class="muted">所选条件下没有匹配的日志。</p>
+}
+else
+{
+    <div class="table-wrap"><table>
+        <thead><tr><th>时间</th><th>内容</th></tr></thead>
+        <tbody>
+        @foreach (var entry in Model.Entries)
+        {
+            <tr><td class="log-time">@entry.Time</td><td><code>@entry.Text</code></td></tr>
+        }
+        </tbody>
+    </table></div>
+}

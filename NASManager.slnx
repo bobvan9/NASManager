@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NASManager.Core/NASManager.Core.csproj" />
+    <Project Path="src/NASManager.Helper/NASManager.Helper.csproj" />
+    <Project Path="src/NASManager/NASManager.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NASManager.Tests/NASManager.Tests.csproj" />
+  </Folder>
+</Solution>

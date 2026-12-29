@@ -1,0 +1,91 @@
+@page
+@model AccountsModel
+@inject NASManager.Services.PortalSettings Settings
+@{ ViewData["Title"] = "用户管理"; }
+<h1>用户管理</h1>
+<p class="muted">高级管理 · 列出全部 NAS 用户。</p>
+<partial name="_ValidationSummary" />
+@if (Model.Message is not null) { <div class="alert alert-success">@Model.Message</div> }
+<section>
+    <div class="toolbar">
+        <span>共 @Model.Users.Length 人</span>
+    </div>
+    <div class="table-wrap">
+        <table id="accounts-table">
+            <thead><tr><th>用户</th><th>找回邮箱</th><th>操作</th></tr></thead>
+            <tbody>
+                @foreach (var user in Model.Users)
+                {
+                    var isAdmin = Settings.IsAdmin(user);
+                    <tr id="user-@user">
+                        <td><strong>@user</strong>@if (isAdmin) { <span class="entry-type">管理员</span> }</td>
+                        <td>@(Model.Emails.TryGetValue(user, out var email) ? email : "—")</td>
+                        <td class="row-actions">
+                            <a class="link-action" asp-page="/Admin/Accounts" asp-route-TargetUser="@user" asp-fragment="manage">管理</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+@if (Model.ManageUser is not null)
+{
+    var manage = Model.ManageUser;
+    var isAdmin = Settings.IsAdmin(manage);
+    <section id="manage">
+        <h2>管理用户：@manage @if (isAdmin) { <span class="entry-type">管理员</span> }</h2>
+        <p class="muted">可在此维护账号状态、密码与找回邮箱@(isAdmin ? "。" : "，或删除该用户。")</p>
+        <div class="columns account-actions">
+            <div>
+                <h3>账号状态</h3>
+                @if (isAdmin)
+                {
+                    <p class="muted">管理员账户不能在门户启用或禁用。</p>
+                }
+                else
+                {
+                    <p class="muted">禁用会同时锁定 Linux 和 Samba 账号。</p>
+                    <div class="toolbar">
+                        <form method="post" asp-page-handler="EnableUser">
+                            <input type="hidden" name="TargetUser" value="@manage" />
+                            <button type="submit">启用账号</button>
+                        </form>
+                        <form method="post" asp-page-handler="DisableUser" data-confirm="确认禁用该 Linux 和 Samba 账号？">
+                            <input type="hidden" name="TargetUser" value="@manage" />
+                            <button type="submit" class="danger">禁用账号</button>
+                        </form>
+                    </div>
+                }
+            </div>
+            <div>
+                <h3>重置密码</h3>
+                <form method="post" asp-page-handler="ResetPassword">
+                    <input type="hidden" name="TargetUser" value="@manage" />
+                    <label for="resetPassword">新密码（至少 6 位）</label>
+                    <input id="resetPassword" name="Password" type="password" required minlength="6" autocomplete="new-password" />
+                    <label for="resetConfirm">确认新密码</label>
+                    <input id="resetConfirm" name="ConfirmPassword" type="password" required autocomplete="new-password" />
+                    <button type="submit">重置密码</button>
+                </form>
+            </div>
+            <div>
+                <h3>找回邮箱</h3>
+                <form method="post" asp-page-handler="Email">
+                    <input type="hidden" name="TargetUser" value="@manage" />
+                    <label for="recoveryEmail">邮箱</label>
+                    <input id="recoveryEmail" name="RecoveryEmail" type="email" maxlength="254" autocomplete="off" value="@Model.RecoveryEmail" placeholder="user@example.com，留空清除" />
+                    <button type="submit">保存邮箱</button>
+                </form>
+                <p class="muted">当前登记：@(Model.ManageEmail ?? "未登记")。地址由管理员登记，供登录页“忘记密码”的邮件验证码找回使用，找回页会直接显示登记地址。</p>
+            </div>
+        </div>
+        @if (!isAdmin)
+        {
+            <p class="toolbar">
+                <a class="pill-link" asp-page="/Admin/DeleteUser" asp-route-TargetUser="@manage">删除该用户…</a>
+                <span class="muted">删除前需要预览受影响配置；会删除 Linux 账户及其 home、Samba 账户和直接共享绑定，私有数据目录保留。</span>
+            </p>
+        }
+    </section>
+}

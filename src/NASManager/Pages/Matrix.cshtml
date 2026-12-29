@@ -1,0 +1,52 @@
+@page
+@model MatrixModel
+@inject NASManager.Services.SambaService Samba
+@{ ViewData["Title"] = "权限矩阵"; }
+<h1>权限矩阵</h1>
+<p class="muted">按共享汇总配置中的用户授权。</p>
+<partial name="_ValidationSummary" />
+<p class="legend">
+    <span class="permission-write">写入</span>
+    <span class="permission-read">只读</span>
+    <span class="permission-none">未直接授权</span>
+</p>
+<label for="userFilter">筛选用户</label>
+<input id="userFilter" type="search" data-filter-table="matrix" placeholder="输入用户名" />
+<div class="matrix-filters">
+    <button type="button" class="secondary btn-sm" data-matrix-filter-open="public-matrix-filter">选择公共文件夹</button>
+    <span class="matrix-filter-summary" data-matrix-filter-summary="public">公共：全部</span>
+    <button type="button" class="secondary btn-sm" data-matrix-filter-open="private-matrix-filter">选择个人文件夹</button>
+    <span class="matrix-filter-summary" data-matrix-filter-summary="private">个人：未选</span>
+</div>
+<div class="table-wrap"><table id="matrix" class="matrix" data-matrix-filter>
+    <thead><tr><th>用户</th>@foreach (var share in Model.Shares) { <th data-share="@share.Name" data-private-share="@Samba.IsPrivate(share).ToString().ToLowerInvariant()">@share.Name</th> }</tr></thead>
+    <tbody>@foreach (var token in Model.Tokens)
+    {
+        <tr data-search="@token"><th>@token</th>
+        @foreach (var share in Model.Shares)
+        {
+            var permission = share.Permission(token);
+            <td class="permission-@permission" data-share="@share.Name" data-private-share="@Samba.IsPrivate(share).ToString().ToLowerInvariant()">@(permission == "write" ? "写入" : permission == "read" ? "只读" : "-")</td>
+        }
+        </tr>
+    }</tbody>
+</table></div>
+@foreach (var (kind, title) in new[] { ("public", "公共文件夹"), ("private", "个人文件夹") })
+{
+    <dialog id="@(kind)-matrix-filter" class="filter-dialog" data-matrix-filter-dialog data-kind="@kind">
+        <h2>选择@(title)</h2>
+        <div class="filters">
+            @foreach (var share in Model.Shares.Where(s => Samba.IsPrivate(s) == (kind == "private")))
+            {
+                <label><input type="checkbox" value="@share.Name" data-matrix-filter-check />@share.Name</label>
+            }
+        </div>
+        <div class="toolbar">
+            <button type="button" class="secondary" data-matrix-filter-all>全选</button>
+            <button type="button" class="secondary" data-matrix-filter-clear>清空</button>
+            <button type="button" data-matrix-filter-apply>应用</button>
+            <button type="button" class="secondary" data-matrix-filter-cancel>取消</button>
+        </div>
+    </dialog>
+}
+<script src="~/js/matrix-filter.js" asp-append-version="true" defer></script>

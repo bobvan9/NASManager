@@ -1,0 +1,3 @@
+# The build context holds keys/ and config/, so only the published app may be sent to the daemon.
+*
+!web

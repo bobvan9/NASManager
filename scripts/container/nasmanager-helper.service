@@ -1,0 +1,24 @@
+[Unit]
+Description=NASManager privileged helper (Unix socket)
+After=smbd.service
+
+[Service]
+Type=simple
+User=root
+Group=nasmanager
+RuntimeDirectory=nasmanager
+RuntimeDirectoryMode=0750
+# Without this, stopping the unit removes /run/nasmanager and the container's bind of that directory
+# keeps pointing at the deleted old inode.
+RuntimeDirectoryPreserve=yes
+ExecStart=/srv/app/nasmanager/helper/helper.bin serve --socket=/run/nasmanager/helper.sock
+Environment=NASMANAGER_HELPER_CONFIG=/srv/app/nasmanager/config/appsettings.json
+Environment=NASMANAGER_HELPER_STATE=/srv/app/nasmanager/helper/state
+Environment=NASMANAGER_LOG_MATCH=tag
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

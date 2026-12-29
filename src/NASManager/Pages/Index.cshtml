@@ -1,0 +1,20 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "登录"; }
+<div class="login-card">
+    <h1>SMB 管理门户</h1>
+    <p class="sub">使用服务器上的 SMB 账户登录</p>
+    @if (Model.Recovered) { <div class="alert alert-success">密码已重置，请用新密码登录。</div> }
+    <partial name="_ValidationSummary" />
+    <form method="post">
+        <label asp-for="Username">SMB 用户名</label>
+        <input asp-for="Username" autocomplete="username" required />
+        <label asp-for="Password">SMB 当前密码</label>
+        <input asp-for="Password" type="password" autocomplete="current-password" required />
+        <button type="submit">登录并进入大门监控</button>
+    </form>
+    @if (Model.RecoveryEnabled)
+    {
+        <p class="sub"><a href="/Recover">忘记密码？用邮箱验证码找回</a></p>
+    }
+</div>

@@ -1,0 +1,27 @@
+@page
+@model DeleteUserModel
+@{ ViewData["Title"] = "删除用户"; }
+<h1>删除用户</h1>
+<p class="muted">高级管理 · 删除前必须预览。会删除 Linux 账户及其 home、Samba 账户和直接共享绑定；私有数据目录保留。管理员和系统账户不能删除。</p>
+<partial name="_ValidationSummary" />
+@if (Model.Message is not null) { <div class="alert alert-success">@Model.Message</div> }
+<section>
+    <form method="post" asp-page-handler="Preview" class="toolbar">
+        <label for="deleteUser">待删除用户名</label><input id="deleteUser" name="TargetUser" value="@Model.TargetUser" required />
+        <button type="submit" class="secondary">预览删除影响</button>
+    </form>
+    @if (Model.PreviewReady)
+    {
+        <h3>删除预览：@Model.TargetUser</h3>
+        @foreach (var file in Model.Preview)
+        {
+            <details><summary>@file.Name</summary><div class="columns">
+                <div><h4>修改前</h4><pre>@file.Before</pre></div><div><h4>修改后</h4><pre>@file.After</pre></div>
+            </div></details>
+        }
+        <form method="post" asp-page-handler="Delete" data-confirm="确认删除该用户及其 home 目录？此操作不可恢复。">
+            <input asp-for="TargetUser" type="hidden" /><input asp-for="Fingerprint" type="hidden" />
+            <button type="submit" class="danger">确认删除用户并应用变更</button>
+        </form>
+    }
+</section>

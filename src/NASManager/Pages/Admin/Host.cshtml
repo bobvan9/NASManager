@@ -1,0 +1,89 @@
+@page
+@model AdminHostModel
+@{ ViewData["Title"] = "主机信息"; }
+<h1>主机信息</h1>
+<p class="muted">本页直接读取服务器的 <code>/proc</code> 与 <code>/sys</code>，不调用系统辅助程序，也不会被失联的网络挂载卡住；机器没有提供的项目不显示。温度来自 CPU 传感器驱动，虚拟化环境通常没有传感器。</p>
+<partial name="_ValidationSummary" />
+@if (Model.Info is null)
+{
+    <p class="empty">主机信息未读取。</p>
+}
+else
+{
+    <div class="columns">
+        <section>
+            <h2>系统与处理器</h2>
+            <div class="table-wrap"><table><tbody>
+            @foreach (var fact in Model.Info.Facts)
+            {
+                <tr><th>@fact.Label</th><td>@fact.Value</td></tr>
+            }
+            </tbody></table></div>
+        </section>
+        <section>
+            <h2>资源占用</h2>
+            @if (Model.Info.Gauges.Count == 0)
+            {
+                <p class="empty">这台机器没有可读的占用数据。</p>
+            }
+            else
+            {
+                <div class="table-wrap"><table><tbody>
+                @foreach (var gauge in Model.Info.Gauges)
+                {
+                    <tr><th>@gauge.Label</th><td class="usage @gauge.Level"><progress value="@gauge.Percent" max="100"></progress>@gauge.Value</td></tr>
+                }
+                </tbody></table></div>
+            }
+        </section>
+    </div>
+}
+<section>
+    <h2>磁盘容量</h2>
+    <p class="muted">列出服务器上全部磁盘，与共享目录无关；同一磁盘的多个挂载点合并为一行。只读取块设备文件系统，网络与用户态文件系统（NFS、CIFS、FUSE 等）不参与统计，否则失联挂载会把页面卡住。数字口径与服务器上的 <code>df</code> 一致：可用是普通账户实际可写的空间，不含为 root 预留的部分，因此已用加可用等于总容量。使用率达到 80% 提示，90% 以上标记为紧张。</p>
+    @if (Model.Report is null)
+    {
+        <p class="empty">容量未读取，请检查共享配置。</p>
+    }
+    else
+    {
+        if (Model.Report.Volumes.Count == 0)
+        {
+            <p class="empty">没有可统计的磁盘文件系统。</p>
+        }
+        else
+        {
+            <div class="table-wrap"><table>
+                <thead><tr><th>挂载点</th><th>设备</th><th>文件系统</th><th>总容量</th><th>已用</th><th>可用</th><th>使用率</th><th>共享目录</th></tr></thead>
+                <tbody>
+                @foreach (var volume in Model.Report.Volumes)
+                {
+                    <tr>
+                        <td><code>@volume.MountPoints</code></td>
+                        <td><code>@volume.Device</code></td>
+                        <td>@volume.FileSystem</td>
+                        <td>@volume.TotalText</td>
+                        <td>@volume.UsedText</td>
+                        <td>@volume.FreeText</td>
+                        <td class="usage @volume.UsageLevel"><progress value="@volume.UsedPercent" max="100"></progress>@volume.UsedPercent%</td>
+                        <td>@volume.ShareList</td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+        }
+        if (Model.Report.Failures.Count > 0)
+        {
+            <h3>无法统计的共享</h3>
+            <div class="table-wrap"><table>
+                <thead><tr><th>共享</th><th>路径</th><th>原因</th></tr></thead>
+                <tbody>
+                @foreach (var failure in Model.Report.Failures)
+                {
+                    <tr><td>@failure.Share</td><td><code>@failure.Path</code></td><td>@failure.Reason</td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    }
+</section>

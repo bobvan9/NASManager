@@ -1,0 +1,101 @@
+@page
+@model AdminSharesModel
+@inject NASManager.Services.SambaService Samba
+@{ ViewData["Title"] = "共享管理"; }
+<h1>已有共享管理</h1>
+<p class="muted">高级管理 · 列出服务器已加载的全部共享；conf.d 中的共享可编辑用户权限或删除，主配置及其他目录中的共享只读。列表中的「删除」只删除共享配置并保留目录和数据；需同时删除目录时，请在「编辑权限」页的「删除共享」中勾选并输入共享名确认，目录内数据不可恢复。</p>
+<partial name="_ValidationSummary" />
+@if (Model.Message is not null) { <div class="alert alert-success">@Model.Message</div> }
+@if (Model.SelectedShare is { } selected)
+{
+    <p><a class="pill-link" asp-page="/Admin/Shares">← 返回共享列表</a></p>
+    <section>
+        <h2>@selected.Name 的访问权限</h2>
+        <p class="muted">目录 <code>@selected.Path</code> · 配置文件 <code>@selected.SourceFile</code></p>
+        @if (selected.InvalidUsers is { Length: > 0 })
+        {
+            <p class="muted">配置包含 <code>invalid users = @string.Join(' ', selected.InvalidUsers)</code>，本页不修改该行。</p>
+        }
+        <div class="toolbar">
+            <label for="share-user-filter">筛选用户</label>
+            <input id="share-user-filter" type="search" placeholder="输入用户名" data-filter-table="share-permission-table" autocomplete="off" />
+        </div>
+        <form method="post" asp-page-handler="Permissions">
+            <input type="hidden" name="ShareName" value="@selected.Name" />
+            <div class="table-wrap"><table id="share-permission-table">
+                <thead><tr><th>用户</th><th>权限</th></tr></thead>
+                <tbody>@for (var i = 0; i < Model.Permissions.Count; i++)
+                {
+                    <tr data-search="@Model.Permissions[i].Name">
+                        <td>@Model.Permissions[i].Name
+                            <input type="hidden" name="Permissions.Index" value="@i" />
+                            <input asp-for="Permissions[i].Name" type="hidden" />
+                        </td>
+                        <td><select asp-for="Permissions[i].Level" aria-label="@(Model.Permissions[i].Name) 的权限"><option value="none">无直接授权</option><option value="read">只读</option><option value="write">写入</option></select></td>
+                    </tr>
+                }</tbody>
+            </table></div>
+            <p class="muted">只修改用户的授权（valid users / write list）；筛选隐藏的行不提交、保持原权限。</p>
+            <button type="submit">保存权限</button>
+        </form>
+    </section>
+    <section>
+        <h2>删除共享</h2>
+        <form method="post" class="toolbar" data-delete-share data-share-name="@selected.Name" data-share-path="@selected.Path">
+            <input type="hidden" name="ShareName" value="@selected.Name" />
+            <label><input asp-for="DeleteShareDirectory" />同时删除共享目录</label>
+            <span class="muted" data-share-directory hidden></span>
+            <label asp-for="ShareConfirmName" data-confirm-label hidden>输入共享名确认永久删除</label>
+            <input asp-for="ShareConfirmName" data-confirm-input hidden autocomplete="off" />
+            <button type="submit" class="danger">删除共享</button>
+        </form>
+    </section>
+}
+else
+{
+    <section>
+        <div class="toolbar">
+            <label for="share-list-filter">筛选共享</label>
+            <input id="share-list-filter" type="search" placeholder="筛选共享名、目录、用户" data-filter-table="share-overview" autocomplete="off" />
+        </div>
+        @if (Model.Overview.Count == 0)
+        {
+            <p class="empty">尚未加载到任何共享。</p>
+        }
+        else
+        {
+            <div class="table-wrap"><table id="share-overview">
+                <thead><tr><th>共享名</th><th>目录</th><th>配置文件</th><th>用户权限</th><th>操作</th></tr></thead>
+                <tbody>@foreach (var row in Model.Overview)
+                {
+                    <tr data-search="@row.Search">
+                        <td><strong>@row.Share.Name</strong>@if (Samba.IsPrivate(row.Share)) { <span class="entry-type">个人</span> }</td>
+                        <td><code>@row.Share.Path</code></td>
+                        <td class="muted" title="@row.Share.SourceFile">@System.IO.Path.GetFileName(row.Share.SourceFile)</td>
+                        <td>
+                            @if (!row.HasAccess) { <span class="muted">无用户授权</span> }
+                            @if (row.WriteText.Length > 0) { <div class="share-access"><span class="access-level permission-write">写入</span><span title="@row.WriteTitle">@row.WriteText</span></div> }
+                            @if (row.ReadText.Length > 0) { <div class="share-access"><span class="access-level permission-read">只读</span><span title="@row.ReadTitle">@row.ReadText</span></div> }
+                        </td>
+                        <td>
+                            @if (row.Share.CanManage)
+                            {
+                                <div class="row-actions">
+                                    <a class="pill-link" asp-page="/Admin/Shares" asp-route-ShareName="@row.Share.Name">编辑权限</a>
+                                    <form method="post" data-confirm="确认删除共享 @row.Share.Name 的配置？实际目录和数据会保留。">
+                                        <input type="hidden" name="ShareName" value="@row.Share.Name" />
+                                        <button type="submit" class="danger btn-sm">删除</button>
+                                    </form>
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="entry-type" title="主配置或其他目录中的共享，本页只读">只读</span>
+                            }
+                        </td>
+                    </tr>
+                }</tbody>
+            </table></div>
+        }
+    </section>
+}

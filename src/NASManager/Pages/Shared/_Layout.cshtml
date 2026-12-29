@@ -1,0 +1,71 @@
+@inject NASManager.Services.PortalSettings Settings
+@{
+    var page = ViewContext.RouteData.Values["page"] as string ?? "";
+    string NavClass(string target) => page == target ? "active" : "";
+    // /Logs lives in this dropdown too, so the parent stays highlighted on the log page.
+    string AdminClass() => page.StartsWith("/Admin/", StringComparison.Ordinal) || page == "/Logs" ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Settings.ServerName - @ViewData["Title"]</title>
+    @{ var faviconUrl = Settings.FaviconUrl; }
+    <link rel="icon" type="image/svg+xml" href="@faviconUrl" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到主要内容</a>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" asp-page="/Index">
+            <img src="@Settings.LogoUrl" alt="" />
+            <span class="brand-name">@Settings.ServerName</span>
+        </a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav class="mainnav" id="mainnav" aria-label="主导航">
+                <a asp-page="/Browser" class="@NavClass("/Browser")">文件浏览器</a>
+                <a asp-page="/Shares" class="@NavClass("/Shares")">共享详情</a>
+                <a asp-page="/Matrix" class="@NavClass("/Matrix")">权限矩阵</a>
+                <a asp-page="/Password" class="@NavClass("/Password")">修改密码</a>
+                @if (Settings.IsAdmin(User.Identity.Name))
+                {
+                    <span class="navdrop" data-navdrop>
+                        <a asp-page="/Admin/Index" class="navdrop-parent @AdminClass()">高级管理</a>
+                        <button type="button" class="navdrop-caret" aria-expanded="false" aria-controls="admin-menu" aria-label="展开高级管理子菜单"></button>
+                        <ul class="navdrop-menu" id="admin-menu">
+                            <li><a asp-page="/Admin/Backup" class="@NavClass("/Admin/Backup")">备份配置</a></li>
+                            <li><a asp-page="/Admin/AddUser" class="@NavClass("/Admin/AddUser")">新增用户</a></li>
+                            <li><a asp-page="/Admin/Accounts" class="@NavClass("/Admin/Accounts")">用户管理</a></li>
+                            @if (Settings.ShareRoots.Length > 0) { <li><a asp-page="/Admin/CreateShare" class="@NavClass("/Admin/CreateShare")">新建共享</a></li> }
+                            <li><a asp-page="/Admin/Shares" class="@NavClass("/Admin/Shares")">共享管理</a></li>
+                            <li><a asp-page="/Admin/Permissions" class="@NavClass("/Admin/Permissions")">权限配置</a></li>
+                            <li><a asp-page="/Admin/DeleteUser" class="@NavClass("/Admin/DeleteUser")">删除用户</a></li>
+                            <li><a asp-page="/Admin/Reset" class="@NavClass("/Admin/Reset")">重置密码</a></li>
+                            <li><a asp-page="/Admin/Host" class="@NavClass("/Admin/Host")">主机信息</a></li>
+                            <li><a asp-page="/Admin/Settings" class="@NavClass("/Admin/Settings")">站点设置</a></li>
+                            <li><a asp-page="/Logs" class="@NavClass("/Logs")">操作日志</a></li>
+                        </ul>
+                    </span>
+                }
+            </nav>
+            <div class="userbox">
+                <span class="user-name" title="当前用户">@User.Identity.Name</span>
+                <form method="post" asp-page="/Logout"><button type="submit" class="secondary btn-sm">退出</button></form>
+            </div>
+            <button type="button" class="navtoggle" data-navtoggle aria-expanded="false" aria-controls="mainnav" aria-label="展开导航">
+                <span></span><span></span><span></span>
+            </button>
+        }
+    </div>
+</header>
+<main id="content" class="page">
+    @RenderBody()
+</main>
+<footer class="footer">@Settings.ServerName · SMB 管理门户 · 版本 @(NASManager.Services.AppVersion.Current)</footer>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

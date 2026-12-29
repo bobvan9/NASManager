@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Bump on each release; every page footer shows this version. -->
+    <Version>1.0.47</Version>
+    <!-- Keep InformationalVersion as the plain version; no git hash appended. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>
+
+

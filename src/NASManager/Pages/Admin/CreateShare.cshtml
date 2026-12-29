@@ -1,0 +1,23 @@
+@page
+@model CreateShareModel
+@{ ViewData["Title"] = "新建共享"; }
+<h1>新建共享</h1>
+<p class="muted">高级管理 · 在配置的共享根目录下新建子目录，共享段统一写入 /etc/samba/conf.d/10_portal.conf（主配置需显式 include 该文件），并授予当前管理员和 Web 服务账户初始权限。</p>
+<partial name="_ValidationSummary" />
+@if (Model.Message is not null) { <div class="alert alert-success">@Model.Message</div> }
+@if (Model.ShareRoots.Length == 0)
+{
+    <p class="alert alert-error">尚未配置共享根目录（可到「站点设置」的“根目录”中填写并保存），无法新建共享。</p>
+}
+else
+{
+    <section class="narrow">
+        <form method="post">
+            <label asp-for="NewShareName">共享名称</label><input asp-for="NewShareName" required pattern="[a-zA-Z_][a-zA-Z0-9_-]{0,31}" autocomplete="off" />
+            <label asp-for="NewShareParent">父目录</label><select asp-for="NewShareParent" required>
+                <option value="">选择父目录</option>@foreach (var root in Model.ShareRoots) { <option value="@root">@root</option> }
+            </select>
+            <button type="submit">创建共享</button>
+        </form>
+    </section>
+}

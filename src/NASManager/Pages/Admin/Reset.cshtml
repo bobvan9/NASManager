@@ -1,0 +1,17 @@
+@page
+@model ResetModel
+@{ ViewData["Title"] = "重置密码"; }
+<h1>重置用户密码</h1>
+<p class="muted">高级管理 · 为已有普通用户设置新的 SMB 密码。</p>
+<partial name="_ValidationSummary" />
+@if (Model.Message is not null) { <div class="alert alert-success">@Model.Message</div> }
+<section class="narrow">
+    <form method="post">
+        <label for="resetUser">用户</label><select id="resetUser" name="TargetUser" required>
+            <option value="">选择用户</option>@foreach (var user in Model.Users) { <option>@user</option> }
+        </select>
+        <label for="resetPassword">新密码</label><input id="resetPassword" name="Password" type="password" required minlength="6" autocomplete="new-password" />
+        <label for="resetConfirm">确认新密码</label><input id="resetConfirm" name="ConfirmPassword" type="password" required autocomplete="new-password" />
+        <button type="submit">重置密码</button>
+    </form>
+</section>

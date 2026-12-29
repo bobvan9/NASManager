@@ -1,0 +1,57 @@
+@page
+@model BrowserModel
+@inject NASManager.Services.PortalSettings Settings
+@{ ViewData["Title"] = "文件浏览器"; }
+<h1>文件浏览器</h1>
+<p class="muted">浏览你有权限访问的共享，可下载单个文件或打包下载所选项。</p>
+<partial name="_ValidationSummary" />
+<form method="get" class="toolbar" data-auto-submit>
+    <label for="Share">共享</label>
+    <select asp-for="Share">
+        @foreach (var share in Model.Shares) { <option value="@share.Name">@share.Name</option> }
+    </select>
+    <button type="submit">打开</button>
+</form>
+<div class="pathbar">
+    <span>当前路径</span><code>/@Model.Relative</code>
+    @if (Model.Relative.Length > 0)
+    {
+        <a class="pill-link" asp-page="/Browser" asp-route-share="@Model.Share" asp-route-relative="@Model.Parent">返回上级</a>
+    }
+    @if (Model.Relative.Length > 0)
+    {
+        <a class="pill-link" asp-page="/Browser" asp-route-share="@Model.Share">回到根目录</a>
+    }
+</div>
+<label for="fileFilter">筛选文件和目录</label>
+<input id="fileFilter" type="search" data-filter-table="files" placeholder="输入名称" />
+<form method="post" asp-page-handler="Archive">
+    <input type="hidden" asp-for="Share" />
+    <input type="hidden" asp-for="Relative" />
+    <div class="toolbar">
+        <button type="button" class="secondary" data-check-all="files">全选当前可见项 / 清空</button>
+        <button type="submit" data-require-selection="files">打包下载所选项</button>
+        <span data-selection-count="files">已选 0 项</span>
+        <span>总大小上限：@(Settings.MaxDownloadBytes / 1024 / 1024) MiB</span>
+    </div>
+    <div class="table-wrap"><table id="files">
+        <thead><tr><th>选择</th><th>名称</th><th>类型</th><th>大小</th><th>修改时间</th><th>操作</th></tr></thead>
+        <tbody>
+        @foreach (var entry in Model.Entries)
+        {
+            <tr data-search="@entry.Name">
+                <td><input type="checkbox" name="Selected" value="@entry.RelativePath" aria-label="选择 @entry.Name" /></td>
+                <td>
+                    @if (entry.IsDirectory) { <a class="dir" asp-route-share="@Model.Share" asp-route-relative="@entry.RelativePath">@entry.Name /</a> }
+                    else { @entry.Name }
+                </td>
+                <td><span class="entry-type">@entry.TypeText</span></td>
+                <td>@entry.SizeText</td>
+                <td>@entry.Modified.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td>@if (!entry.IsDirectory) { <a class="link-action" asp-page-handler="Download" asp-route-share="@Model.Share" asp-route-file="@entry.RelativePath">下载</a> }</td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+</form>
+@if (Model.Entries.Count == 0 && Model.ModelState.IsValid) { <p class="empty">目录为空。</p> }

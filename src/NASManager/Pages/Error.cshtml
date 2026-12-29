@@ -1,0 +1,8 @@
+@page
+@model ErrorModel
+@{ ViewData["Title"] = "操作异常"; }
+<div class="notice">
+    <h1>操作异常</h1>
+    <p>请求未完成。请管理员根据请求编号查看服务器日志，确认操作状态后再重试。</p>
+    <p>请求编号：<code>@Model.RequestId</code></p>
+</div>

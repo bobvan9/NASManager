@@ -1,0 +1,10 @@
+@page
+@model BackupModel
+@{ ViewData["Title"] = "备份配置"; }
+<h1>备份配置</h1>
+<p class="muted">高级管理 · 下载服务器配置指定的 Samba 主配置和共享配置目录。</p>
+<partial name="_ValidationSummary" />
+@if (Model.Message is not null) { <div class="alert alert-success">@Model.Message</div> }
+<section>
+    <form method="post"><button type="submit">备份并下载</button></form>
+</section>

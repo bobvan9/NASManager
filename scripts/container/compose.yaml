@@ -1,0 +1,48 @@
+name: nasmanager
+
+services:
+  web:
+    image: nasmanager:${WEB_TAG}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nasmanager
+    # The 主机信息 page reads the UTS name and /etc/os-release, which are container-scoped by default:
+    # carry the machine's own name in, and mount the host release file instead of the image's.
+    hostname: ${HOST_NAME:-nasmanager}
+    command: ["dotnet", "/app/NASManager.dll"]
+    user: "${WEB_UID}:${WEB_GID}"
+    restart: unless-stopped
+    cap_drop: [ALL]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://${WEB_BIND:-127.0.0.1}:5027
+      HOME: /tmp
+    # Host networking, not a published port: docker-proxy would rewrite the connection source to the host
+    # address, and the portal only trusts forwarded headers from loopback, so every client would be logged
+    # as the proxy and the auth cookie would lose `secure`. Put nginx in front of 127.0.0.1:5027 instead.
+    network_mode: host
+    volumes:
+      - ./config/appsettings.json:/app/appsettings.json:ro
+      - /etc/os-release:/run/host/os-release:ro
+      - ./keys:/var/lib/nasmanager/keys
+      # Mount the directory, not the socket file: the helper deletes and rebinds it on every restart,
+      # and a file bind would leave the container pointing at the old inode (connect -> ECONNREFUSED).
+      - /run/nasmanager:/run/nasmanager
+      # /Admin/Settings writes the file inside from the host helper, so this is a directory mount too: the
+      # container keeps seeing the file the helper moved into place. Read-only: only the helper writes it.
+      - /etc/nasmanager:/etc/nasmanager:ro
+      # Writable bind mounts: the ERP file API uploads through the web process. Keep read-only
+      # shares read-only with directory ACLs (u:nasmanager:rX) rather than the mount flag.
+      - /mnt/share35:/mnt/share35:rw
+      - /mnt/share27:/mnt/share27:rw
+    tmpfs:
+      - /tmp
+    # /Logs reads `journalctl -u nasmanager`, so the AUDIT lines must land in the host journal;
+    # without TAG the journald driver only sets CONTAINER_NAME, which -u does not match.
+    logging:
+      driver: journald
+      options:
+        tag: nasmanager

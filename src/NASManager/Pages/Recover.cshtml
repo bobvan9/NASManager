@@ -1,0 +1,52 @@
+@page
+@model RecoverModel
+@{ ViewData["Title"] = "找回密码"; }
+<div class="login-card">
+    <h1>找回密码</h1>
+    <p class="sub">验证已登记的邮箱后即可设置新密码</p>
+    <partial name="_ValidationSummary" />
+    @if (Model.Message is not null) { <div class="alert alert-success">@Model.Message</div> }
+    @if (!Model.Stage2)
+    {
+        @if (Model.RegisteredEmail is not null)
+        {
+            <p class="sub">该账号登记的找回邮箱：<strong>@Model.RegisteredEmail</strong></p>
+            <form method="post" asp-page-handler="Send">
+                <input type="hidden" asp-for="Username" />
+                <button type="submit">发送验证码</button>
+            </form>
+            <p class="sub"><a href="/Recover">重新输入用户名</a></p>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Lookup">
+                <label asp-for="Username">SMB 用户名</label>
+                <input asp-for="Username" autocomplete="username" required />
+                <button type="submit">下一步</button>
+            </form>
+            <p class="sub muted">输入用户名，先确认登记的找回邮箱，再发送验证码。</p>
+        }
+    }
+    else
+    {
+        @if (Model.SentTo is not null)
+        {
+            <p class="sub muted">验证码已发送至 @Model.SentTo，5 分钟内有效。</p>
+        }
+        <form method="post" asp-page-handler="Confirm">
+            <input type="hidden" asp-for="Username" />
+            <label asp-for="Code">邮箱验证码</label>
+            <input asp-for="Code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required />
+            <label asp-for="Password">新密码</label>
+            <input asp-for="Password" type="password" autocomplete="new-password" required />
+            <label asp-for="ConfirmPassword">确认新密码</label>
+            <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" required />
+            <button type="submit">重置密码</button>
+        </form>
+        <form method="post" asp-page-handler="Send">
+            <input type="hidden" asp-for="Username" />
+            <button type="submit" class="secondary">没收到？重新发送验证码</button>
+        </form>
+    }
+    <p class="sub"><a href="/">返回登录</a></p>
+</div>

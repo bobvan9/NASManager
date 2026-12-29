@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NASManager 门户">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#33280f"/>
+      <stop offset="1" stop-color="#130e05"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="1.25" y="1.25" width="61.5" height="61.5" rx="12.75" fill="none" stroke="#fbbf24" stroke-opacity=".32" stroke-width="2.5"/>
+  <g stroke="#fbbf24" stroke-width="3.6" stroke-linejoin="round" fill="none">
+    <rect x="12" y="12" width="36" height="10.5" rx="5.25"/>
+    <rect x="12" y="26.5" width="36" height="10.5" rx="5.25"/>
+    <rect x="12" y="41" width="36" height="10.5" rx="5.25"/>
+  </g>
+  <g fill="#fbbf24">
+    <circle cx="41" cy="17.2" r="2.3"/>
+    <circle cx="41" cy="31.7" r="2.3"/>
+    <circle cx="41" cy="46.2" r="2.3"/>
+  </g>
+</svg>

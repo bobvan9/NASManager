@@ -1,0 +1,21 @@
+@page
+@model SharesModel
+@{ ViewData["Title"] = "共享详情"; }
+<h1>共享详情</h1>
+<p class="muted">服务器上已加载的共享及其直接授权用户。</p>
+<partial name="_ValidationSummary" />
+<label for="shareFilter">筛选共享、目录或用户</label>
+<input id="shareFilter" type="search" data-filter-table="shares" placeholder="输入共享名、路径或用户名" />
+<div class="table-wrap"><table id="shares">
+    <thead><tr><th>共享名</th><th>路径</th><th>允许访问</th><th>允许写入</th><th>来源文件</th></tr></thead>
+    <tbody>@foreach (var share in Model.Shares)
+    {
+        <tr data-search="@($"{share.Name} {share.Path} {string.Join(' ', share.ValidUsers)} {string.Join(' ', share.WriteUsers)}")">
+            <td><strong>@share.Name</strong></td>
+            <td><code>@share.Path</code></td>
+            <td>@string.Join(", ", share.ValidUsers)</td>
+            <td>@string.Join(", ", share.WriteUsers)</td>
+            <td class="muted">@share.SourceFile</td>
+        </tr>
+    }</tbody>
+</table></div>

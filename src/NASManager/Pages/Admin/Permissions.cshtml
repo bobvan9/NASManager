@@ -1,0 +1,75 @@
+@page
+@model PermissionsModel
+@using System.Text.Json
+@inject NASManager.Services.SambaService Samba
+@{ ViewData["Title"] = "权限配置"; }
+<h1>权限配置</h1>
+<p class="muted">高级管理 · 只修改已加载的 conf.d 共享中的用户直接授权，不移除组继承。隐藏行不提交，保持原权限；提交前会校验配置并在失败时回滚。</p>
+<partial name="_ValidationSummary" />
+@if (Model.Message is not null) { <div class="alert alert-success">@Model.Message</div> }
+<section>
+    <form method="get" class="toolbar">
+        <label asp-for="TargetUser">用户</label><select asp-for="TargetUser">
+            <option value="">选择用户</option>@foreach (var user in Model.Users) { <option value="@user">@user</option> }
+        </select><button type="submit" class="secondary">加载权限</button>
+    </form>
+    <div class="matrix-filters">
+        <button type="button" class="secondary btn-sm" data-share-filter-open="public-permissions-filter">选择公共文件夹</button>
+        <span class="matrix-filter-summary" data-share-filter-summary="public">公共：全部</span>
+        <button type="button" class="secondary btn-sm" data-share-filter-open="private-permissions-filter">选择个人文件夹</button>
+        <span class="matrix-filter-summary" data-share-filter-summary="private">个人：未选</span>
+    </div>
+    <form method="post" data-share-filter-form>
+        <input asp-for="TargetUser" type="hidden" />
+        @if (!string.IsNullOrEmpty(Model.TargetUser))
+        {
+            <div class="toolbar" data-copy-permissions>
+                <label for="copy-permission-source">来源用户</label>
+                <select id="copy-permission-source" data-copy-source><option value="">选择来源用户</option>@foreach (var user in Model.Users.Where(u => !string.Equals(u, Model.TargetUser, StringComparison.OrdinalIgnoreCase))) { <option value="@user">@user</option> }</select>
+                <button type="button" class="secondary" data-copy-apply>复制权限</button>
+                <span class="muted" data-copy-status role="status" aria-live="polite">将来源用户的权限复制给 @Model.TargetUser（仅当前显示的共享），点击「保存权限」后生效。</span>
+            </div>
+        }
+        <div class="table-wrap"><table id="permissions-table">
+            <thead><tr><th>共享</th><th>类型</th><th>权限</th></tr></thead>
+            <tbody>@for (var i = 0; i < Model.Permissions.Count; i++)
+            {
+                var choice = Model.Permissions[i];
+                var share = Model.Shares.FirstOrDefault(s => s.Name == choice.Name);
+                var isPrivate = share is not null && Samba.IsPrivate(share);
+                <tr data-search="@choice.Name" data-share-name="@choice.Name" data-private-share="@isPrivate.ToString().ToLowerInvariant()">
+                    <td>@choice.Name
+                        <input type="hidden" name="Permissions.Index" value="@i" />
+                        <input asp-for="Permissions[i].Name" type="hidden" />
+                    </td>
+                    <td>@(isPrivate ? "个人" : "公共")</td>
+                    <td><select asp-for="Permissions[i].Level"><option value="none">无直接授权</option><option value="read">只读</option><option value="write">写入</option></select></td>
+                </tr>
+            }</tbody>
+        </table></div>
+        <button type="submit">保存权限</button>
+    </form>
+    @foreach (var (kind, title) in new[] { ("public", "公共文件夹"), ("private", "个人文件夹") })
+    {
+        <dialog id="@(kind)-permissions-filter" class="filter-dialog" data-share-filter-dialog data-kind="@kind">
+            <h2>选择@(title)</h2>
+            <div class="filters">
+                @foreach (var share in Model.Shares.Where(s => Samba.IsPrivate(s) == (kind == "private")))
+                {
+                    <label><input type="checkbox" value="@share.Name" data-share-filter-check />@share.Name</label>
+                }
+            </div>
+            <div class="toolbar">
+                <button type="button" class="secondary" data-share-filter-all>全选</button>
+                <button type="button" class="secondary" data-share-filter-clear>清空</button>
+                <button type="button" data-share-filter-apply>应用</button>
+                <button type="button" class="secondary" data-share-filter-cancel>取消</button>
+            </div>
+        </dialog>
+    }
+    @if (!string.IsNullOrEmpty(Model.TargetUser))
+    {
+        <script id="permission-source-data" type="application/json">@Html.Raw(JsonSerializer.Serialize(Model.UserPermissions))</script>
+    }
+</section>
+<script src="~/js/share-filter.js" asp-append-version="true" defer></script>

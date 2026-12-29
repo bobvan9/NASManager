@@ -1,0 +1,38 @@
+@page
+@inject NASManager.Services.PortalSettings Settings
+@{
+    ViewData["Title"] = "高级管理";
+    List<(string Route, string Title, string Description, bool External)> functions = [];
+    void Add(string route, string title, string description, bool external = false) => functions.Add((route, title, description, external));
+    Add("/Admin/Backup", "备份配置", "下载服务器配置指定的 Samba 主配置和共享配置目录。");
+    Add("/Admin/AddUser", "新增用户", Settings.PrivateRoot.Length > 0
+        ? "创建 Linux/Samba 用户，并在私有根目录下生成同名个人共享。"
+        : "创建 Linux/Samba 用户，不自动创建共享。");
+    Add("/Admin/Accounts", "用户管理", "列出全部用户并管理账号状态、密码、找回邮箱与删除。");
+    if (Settings.ShareRoots.Length > 0) Add("/Admin/CreateShare", "新建共享", "在共享根目录下新建子目录并写入固定门户配置。");
+    Add("/Admin/Shares", "共享管理", "列出全部共享及各有权限的用户，编辑 conf.d 共享的用户访问权限，或删除共享配置及目录。");
+    Add("/Admin/Permissions", "权限配置", "按用户批量设置共享的只读或写入授权。");
+    Add("/Admin/DeleteUser", "删除用户", "预览配置变化后删除用户及其 home 目录。");
+    Add("/Admin/Reset", "重置密码", "为已有普通用户设置新的 SMB 密码。");
+    Add("/Admin/Host", "主机信息", "查看主机型号、CPU 与内存占用、温度和全部磁盘容量。");
+    Add("/Admin/Settings", "站点设置", "在线修改站点名称、标志与共享根目录，写入服务器配置文件。");
+}
+<h1>高级管理</h1>
+<p class="muted">用户、共享与权限的集中管理，每项功能都有独立页面。所有写操作都会先校验配置，失败时自动回滚。</p>
+<div class="columns hub-grid">
+    @foreach (var item in functions)
+    {
+        <section class="hub-card">
+            <h2>@item.Title</h2>
+            <p class="muted">@item.Description</p>
+            @if (item.External)
+            {
+                <a class="pill-link" href="@item.Route">进入</a>
+            }
+            else
+            {
+                <a class="pill-link" asp-page="@item.Route">进入</a>
+            }
+        </section>
+    }
+</div>

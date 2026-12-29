@@ -1,0 +1,6 @@
+@page
+@{ ViewData["Title"] = "无权访问"; Response.StatusCode = 403; }
+<div class="notice">
+    <h1>无权访问</h1>
+    <p>此功能仅供配置文件中指定的管理员使用。</p>
+</div>

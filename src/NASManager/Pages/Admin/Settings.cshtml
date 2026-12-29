@@ -1,0 +1,39 @@
+@page
+@model SettingsModel
+@{
+    ViewData["Title"] = "站点设置";
+}
+<h1>站点设置</h1>
+<p class="muted">高级管理 · 保存后由系统辅助程序写入 @Model.FilePath，刷新页面立即生效，无需修改 appsettings.json。</p>
+<partial name="_ValidationSummary" />
+@if (Model.Message is not null) { <div class="alert alert-success">@Model.Message</div> }
+@if (Model.RootsWarning is not null) { <div class="alert alert-error">@Model.RootsWarning</div> }
+<form method="post">
+    <div class="columns">
+        <section>
+            <h2>品牌与入口</h2>
+            <label asp-for="ServerName">服务器名称</label>
+            <input asp-for="ServerName" maxlength="120" required autocomplete="off" />
+            <label asp-for="LogoUrl">标志图片</label>
+            <select asp-for="LogoUrl">
+                @foreach (var image in Model.LogoChoices) { <option value="@image">@image</option> }
+            </select>
+            <label asp-for="FaviconUrl">站点图标</label>
+            <select asp-for="FaviconUrl">
+                @foreach (var image in Model.LogoChoices) { <option value="@image">@image</option> }
+            </select>
+            <p class="muted">图片来自站点 <code>wwwroot/images</code> 目录，暂不支持上传。</p>
+        </section>
+        <section>
+            <h2>根目录</h2>
+            <label asp-for="ShareRootsText">共享根目录</label>
+            <textarea asp-for="ShareRootsText" rows="3" spellcheck="false" placeholder="每行一个绝对路径，例如 /mnt/share"></textarea>
+            <p class="muted">“新建共享”只允许在这些目录下创建子目录；目录必须已存在、不是符号链接。留空表示关闭新建共享。</p>
+            <label asp-for="PrivateRoot">私有根目录</label>
+            <input asp-for="PrivateRoot" autocomplete="off" placeholder="例如 /mnt/share/private" />
+            <p class="muted">新增用户时在这里创建同名的个人目录；目录必须已存在且由 root 拥有。留空表示不启用私有共享。</p>
+        </section>
+    </div>
+    <button type="submit">保存设置</button>
+    <p class="muted">管理员账号、Samba 配置文件路径、helper 连接方式、邮件找回和下载限制仍由 <code>appsettings.json</code> 控制，不在本页修改。</p>
+</form>
